@@ -30,7 +30,6 @@
       height: 100% !important;
       object-fit: cover !important;
     }
-    /* Oculta el cuadro por defecto de la librería para usar el nuestro */
     #lectorCamara__scan_region img,
     #lectorCamara__dashboard {
       display: none !important;
@@ -135,6 +134,28 @@
     .scanner-pill-btn.active {
       background: rgba(250, 204, 21, 0.35);
       border-color: #facc15;
+    }
+    /* ESTILOS DE LA GUÍA RÁPIDA */
+    .help-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      margin: 12px 0 16px;
+    }
+    .help-item {
+      background: rgba(15, 23, 42, 0.05);
+      border-left: 4px solid #2563eb;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: #1e293b;
+    }
+    .help-item strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #0f172a;
     }
   </style>
 </head>
@@ -329,12 +350,13 @@
   <div id="mainApp" class="container" style="display: none;">
     
     <header class="app-header" style="flex-direction: column; align-items: stretch; gap: 10px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px;">
         <div class="header-title">
           <h1>Control De Caja Ultra</h1>
           <span id="trialBadge" class="badge">Cargando estado...</span>
         </div>
-        <div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" onclick="document.getElementById('helpModal').style.display='flex'" class="btn btn-secondary" style="padding: 6px 10px; font-size: 0.8rem; background: #2563eb; color: #fff; border: none;" title="Guía rápida de uso">❓ Ayuda</button>
           <button onclick="cerrarSesion()" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 0.8rem;" title="Cerrar sesión">🚪 Salir</button>
         </div>
       </div>
@@ -559,6 +581,35 @@
         </table>
       </div>
       <button id="btnCloseModal" class="btn btn-primary" style="margin-top: 15px;">Cerrar Ventana</button>
+    </div>
+  </div>
+
+  <!-- MODAL DE AYUDA / GUÍA RÁPIDA -->
+  <div id="helpModal" class="modal" style="display: none;" onclick="if(event.target === this) this.style.display='none'">
+    <div class="modal-content card" style="max-width: 440px;">
+      <h3 style="margin-bottom: 4px;">❓ Guía Rápida de Uso</h3>
+      <p style="font-size: 0.85rem; color: #64748b; margin-top: 0;">Todo lo que necesitás saber en 4 pasos:</p>
+
+      <div class="help-list">
+        <div class="help-item">
+          <strong>📦 1. Cargá tu stock</strong>
+          Entrá a <b>Catálogo / Stock</b>, tocá <b>📷 Escanear</b> para leer el código de barras (o escribí el nombre), poné el costo, tu % de ganancia y el stock.
+        </div>
+        <div class="help-item">
+          <strong>📷 2. Vendé en segundos</strong>
+          En <b>Caja / Movimientos</b>, tocá <b>📷</b> para escanear productos directo al carrito (o buscalos por nombre). Al terminar, tocá <b>Confirmar y Cargar Venta</b> y el stock se descuenta solo.
+        </div>
+        <div class="help-item">
+          <strong>🔒 3. Cerrá tu día</strong>
+          Al finalizar la jornada, tocá <b>Realizar Cierre de Caja</b>. Tus ventas pasan al <b>Historial / Mes</b> para ver tu balance y compartirlo por WhatsApp.
+        </div>
+        <div class="help-item">
+          <strong>👤 4. Cajero vs. Administrador</strong>
+          El perfil <b>Cajero</b> solo puede cobrar. El <b>Administrador</b> (con tu contraseña) puede editar precios, borrar ventas y ver las ganancias.
+        </div>
+      </div>
+
+      <button type="button" onclick="document.getElementById('helpModal').style.display='none'" class="btn btn-primary" style="width: 100%; padding: 10px; font-weight: bold;">¡Entendido!</button>
     </div>
   </div>
 
