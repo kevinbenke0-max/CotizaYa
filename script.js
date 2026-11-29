@@ -88,7 +88,6 @@ function cerrarSesion() {
   });
 }
 
-// Función para actualizar el enlace de WhatsApp con el titular de la transferencia
 function actualizarEnlaceWhatsAppRenovacion() {
   const btnRenovarWA = document.getElementById('btnRenovarWA');
   if (!btnRenovarWA) return;
@@ -109,7 +108,6 @@ document.addEventListener('input', (e) => {
   }
 });
 
-// Control de sesión y despliegue del selector de rol
 auth.onAuthStateChanged(async (user) => {
   const authScreen = document.getElementById('authScreen');
   const roleScreen = document.getElementById('roleScreen');
@@ -134,7 +132,6 @@ auth.onAuthStateChanged(async (user) => {
       const userAccountName = document.getElementById('userAccountName');
       if (userAccountName) userAccountName.textContent = window.currentUsername;
 
-      // Actualizar enlace inicial de WhatsApp para renovación
       actualizarEnlaceWhatsAppRenovacion();
 
       if (diffMs <= 0) {
@@ -315,7 +312,10 @@ function loadProducts() {
       const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
       
       if (query) {
-        const filtrados = window.inventarioProductosCache.filter(p => p.name.toLowerCase().includes(query));
+        const filtrados = window.inventarioProductosCache.filter(p =>
+          p.name.toLowerCase().includes(query) ||
+          (p.barcode && String(p.barcode).toLowerCase().includes(query))
+        );
         renderizarTablaInventario(filtrados);
       } else {
         renderizarTablaInventario(window.inventarioProductosCache);
@@ -348,15 +348,17 @@ function renderizarTablaInventario(productos) {
   productos.forEach((p) => {
     const costoStr = p.cost ? `$${Number(p.cost).toLocaleString('es-AR')}` : '-';
     const margenStr = p.margin ? `${p.margin}%` : '-';
+    const barcodeSafe = (p.barcode || '').replace(/'/g, "\\'");
+    const barcodeHtml = p.barcode ? `<br><small style="color: #64748b;">🏷️ ${p.barcode}</small>` : '';
 
     list.innerHTML += `
       <tr>
-        <td><strong>${p.name}</strong></td>
+        <td><strong>${p.name}</strong>${barcodeHtml}</td>
         <td><small style="color: #64748b;">Costo: ${costoStr}<br>Ganancia: ${margenStr}</small></td>
         <td><strong class="text-success">$${Number(p.price).toLocaleString('es-AR')}</strong></td>
         <td><span class="badge ${p.stock > 0 ? 'text-success' : 'text-danger'}">${p.stock}</span></td>
         <td style="text-align: right; display: flex; gap: 5px; justify-content: flex-end;">
-          <button onclick="editProduct('${p.id}', '${p.name.replace(/'/g, "\\'")}', ${p.price || 0}, ${p.stock || 0}, ${p.cost || 0}, ${p.margin || 30})" class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem;">✏️ Editar</button>
+          <button onclick="editProduct('${p.id}', '${p.name.replace(/'/g, "\\'")}', ${p.price || 0}, ${p.stock || 0}, ${p.cost || 0}, ${p.margin || 30}, '${barcodeSafe}')" class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem;">✏️ Editar</button>
           <button onclick="deleteProduct('${p.id}')" class="btn btn-danger-soft" style="padding: 4px 8px; font-size: 0.8rem;">🗑️ Eliminar</button>
         </td>
       </tr>
@@ -370,7 +372,10 @@ function filtrarInventario(texto) {
     renderizarTablaInventario(window.inventarioProductosCache);
     return;
   }
-  const filtrados = window.inventarioProductosCache.filter(p => p.name.toLowerCase().includes(query));
+  const filtrados = window.inventarioProductosCache.filter(p =>
+    p.name.toLowerCase().includes(query) ||
+    (p.barcode && String(p.barcode).toLowerCase().includes(query))
+  );
   renderizarTablaInventario(filtrados);
 }
 
@@ -387,7 +392,11 @@ function filtrarProductosSugeridos(texto) {
     return;
   }
 
-  const matches = window.inventarioProductosCache.filter(p => p.name.toLowerCase().includes(query));
+  const matches = window.inventarioProductosCache.filter(p =>
+    p.name.toLowerCase().includes(query) ||
+    (p.barcode && String(p.barcode).toLowerCase().includes(query))
+  );
+
   if (matches.length === 0) {
     box.style.display = 'none';
     box.innerHTML = '';
@@ -409,7 +418,7 @@ function filtrarProductosSugeridos(texto) {
     item.innerHTML = `
       <div>
         <strong>${prod.name}</strong><br>
-        <small style="color: #666;">Stock: ${prod.stock}</small>
+        <small style="color: #666;">Stock: ${prod.stock}${prod.barcode ? ' | Cód: ' + prod.barcode : ''}</small>
       </div>
       <div style="color: #0066cc; font-weight: bold; font-size: 1.05rem;">
         $${Number(prod.price).toLocaleString('es-AR')}
@@ -448,8 +457,9 @@ function actualizarMontoPorCantidad() {
   }
 }
 
-function editProduct(id, name, price, stock, cost = 0, margin = 30) {
+function editProduct(id, name, price, stock, cost = 0, margin = 30, barcode = '') {
   document.getElementById('editProductId').value = id;
+  document.getElementById('prodBarcode').value = barcode;
   document.getElementById('prodName').value = name;
   document.getElementById('prodCost').value = cost > 0 ? cost : '';
   document.getElementById('prodMargin').value = margin;
@@ -466,6 +476,7 @@ async function saveProduct(e) {
   if (!window.currentUID) return;
 
   const editId = document.getElementById('editProductId').value;
+  const barcode = document.getElementById('prodBarcode').value.trim();
   const name = document.getElementById('prodName').value.trim();
   const cost = parseFloat(document.getElementById('prodCost').value) || 0;
   const margin = parseFloat(document.getElementById('prodMargin').value) || 0;
@@ -477,7 +488,7 @@ async function saveProduct(e) {
   try {
     const productsRef = db.collection('licenses').doc(window.currentUID).collection('products');
     const productoData = {
-      name, cost, margin, price, stock,
+      barcode, name, cost, margin, price, stock,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
@@ -1014,5 +1025,167 @@ function limpiarHistorialReal() {
         console.error("Error al limpiar historial:", err);
       }
     });
+  }
+}
+
+// ==========================================
+// MÓDULO ESCÁNER DE CÓDIGOS DE BARRAS Y QR
+// ==========================================
+let html5QrCode = null;
+let modoEscanerActual = null; // 'catalogo' o 'venta'
+let camaraActual = "environment"; // 'environment' (trasera) o 'user' (frontal)
+let linternaEncendida = false;
+
+function reproducirBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1250, ctx.currentTime);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+  } catch (e) {}
+}
+
+function abrirEscaner(modo) {
+  modoEscanerActual = modo;
+  linternaEncendida = false;
+  const btnLinterna = document.getElementById('btnLinterna');
+  if (btnLinterna) btnLinterna.classList.remove('active');
+
+  document.getElementById('tituloEscaner').textContent =
+    modo === 'catalogo' ? 'Apuntá al código (Cargar)' : 'Apuntá al código';
+  document.getElementById('estadoEscaner').textContent = 'Buscando código...';
+  document.getElementById('modalEscaner').style.display = 'flex';
+
+  iniciarCamaraEscaner();
+}
+
+function iniciarCamaraEscaner() {
+  html5QrCode = new Html5Qrcode("lectorCamara");
+
+  const config = {
+    fps: 15,
+    qrbox: { width: 260, height: 120 },
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  html5QrCode.start(
+    { facingMode: camaraActual },
+    config,
+    (codigoLeido) => {
+      reproducirBeep();
+      document.getElementById('estadoEscaner').textContent = '✅ ¡Código detectado!';
+      cerrarEscaner();
+      procesarCodigoEscaneado(codigoLeido.trim());
+    },
+    () => {}
+  ).catch((err) => {
+    console.error("Error cámara:", err);
+    alert("No se pudo abrir la cámara. Verificá los permisos del navegador.");
+    cerrarEscaner();
+  });
+}
+
+async function girarCamaraEscaner() {
+  camaraActual = camaraActual === "environment" ? "user" : "environment";
+  linternaEncendida = false;
+  const btnLinterna = document.getElementById('btnLinterna');
+  if (btnLinterna) btnLinterna.classList.remove('active');
+
+  if (html5QrCode) {
+    try {
+      await html5QrCode.stop();
+      html5QrCode.clear();
+    } catch (e) {}
+  }
+  iniciarCamaraEscaner();
+}
+
+async function alternarLinternaEscaner() {
+  if (!html5QrCode) return;
+  try {
+    const estado = html5QrCode.getRunningTrackCameraCapabilities();
+    if (estado && estado.torchFeature && estado.torchFeature().isSupported()) {
+      linternaEncendida = !linternaEncendida;
+      await estado.torchFeature().apply(linternaEncendida);
+      const btnLinterna = document.getElementById('btnLinterna');
+      if (btnLinterna) btnLinterna.classList.toggle('active', linternaEncendida);
+    } else {
+      alert("Tu dispositivo o navegador no permite activar la linterna desde la web.");
+    }
+  } catch (err) {
+    alert("La linterna solo está disponible en la cámara trasera.");
+  }
+}
+
+function cerrarEscaner() {
+  document.getElementById('modalEscaner').style.display = 'none';
+  linternaEncendida = false;
+
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => {
+      html5QrCode.clear();
+      html5QrCode = null;
+    }).catch(() => {
+      html5QrCode = null;
+    });
+  }
+}
+
+function procesarCodigoEscaneado(codigo) {
+  if (modoEscanerActual === 'catalogo') {
+    const inputBarcode = document.getElementById('prodBarcode');
+    if (inputBarcode) {
+      inputBarcode.value = codigo;
+      document.getElementById('prodName').focus();
+    }
+    return;
+  }
+
+  if (modoEscanerActual === 'venta') {
+    const encontrado = window.inventarioProductosCache.find(
+      p => p.barcode && String(p.barcode).trim() === codigo
+    );
+
+    if (encontrado) {
+      const precioUnitario = Number(encontrado.price) || 0;
+      const existente = carritoVenta.find(
+        item => item.desc === encontrado.name && item.type === 'income'
+      );
+
+      if (existente) {
+        existente.qty += 1;
+        existente.amount += precioUnitario;
+        existente.subtotal += precioUnitario;
+      } else {
+        carritoVenta.push({
+          desc: encontrado.name,
+          qty: 1,
+          amount: precioUnitario,
+          type: 'income',
+          subtotal: precioUnitario
+        });
+      }
+
+      renderizarCarrito();
+
+      const box = document.getElementById('sugerenciasBox');
+      if (box) box.style.display = 'none';
+    } else {
+      alert(`❌ Producto no encontrado.\nEl código "${codigo}" no está cargado en el catálogo.`);
+    }
   }
 }
