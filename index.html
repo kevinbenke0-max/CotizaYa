@@ -6,6 +6,137 @@
   <title>Control De Caja Ultra</title>
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="landing.css?v=3">
+  <style>
+    /* ESTILOS DEL ESCÁNER PANTALLA COMPLETA */
+    .scanner-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 99999;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .scanner-video-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    .scanner-video-container video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    /* Oculta el cuadro por defecto de la librería para usar el nuestro */
+    #lectorCamara__scan_region img,
+    #lectorCamara__dashboard {
+      display: none !important;
+    }
+    .scanner-top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0));
+      color: #fff;
+    }
+    .scanner-top-bar span {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .scanner-close-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .scanner-center-guide {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .scanner-box {
+      width: 82%;
+      max-width: 340px;
+      height: 135px;
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scanner-laser {
+      width: 94%;
+      height: 2px;
+      background: #ff3b30;
+      box-shadow: 0 0 8px #ff3b30;
+      animation: laserPulse 1.6s infinite ease-in-out;
+    }
+    @keyframes laserPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .scanner-bottom-bar {
+      position: relative;
+      z-index: 10;
+      padding: 20px 16px 34px;
+      background: linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .scanner-status-text {
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .scanner-controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      width: 100%;
+    }
+    .scanner-pill-btn {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .scanner-pill-btn.active {
+      background: rgba(250, 204, 21, 0.35);
+      border-color: #facc15;
+    }
+  </style>
 </head>
 <body>
 
@@ -152,7 +283,7 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE BLOQUEO POR SUSCRIPCIÓN VENCIDA (TEXTOS OSCUROS Y CLAROS) -->
+  <!-- PANTALLA DE BLOQUEO POR SUSCRIPCIÓN VENCIDA -->
   <div id="lockScreen" class="lock-screen" style="display: none;">
     <div class="lock-card" style="max-width: 440px; text-align: left;">
       <div style="text-align: center;">
@@ -166,7 +297,6 @@
         <strong id="userAccountName" style="color: #0f172a; font-size: 0.95rem;">Cargando...</strong>
       </div>
 
-      <!-- SECCIÓN PARA VALIDAR EL TITULAR DE LA TRANSFERENCIA -->
       <div style="background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(37, 99, 235, 0.3); border-radius: 12px; padding: 12px; margin-bottom: 15px;">
         <label for="inputTitularPago" style="font-size: 0.82rem; font-weight: 700; display: block; margin-bottom: 4px; color: #1d4ed8;">
           👤 Titular de la cuenta que transfiere: <span style="color: #dc2626;">*</span>
@@ -181,12 +311,10 @@
         Realiza el pago de la suscripción mensual ($10.000):
       </p>
 
-      <!-- BOTÓN DE MERCADO PAGO -->
       <a href="https://mpago.la/29fxHKM" target="_blank" class="btn btn-mp" style="margin-bottom: 8px; display: block; text-align: center; text-decoration: none;">
         💳 Pagar Suscripción Mensual ($10.000)
       </a>
 
-      <!-- BOTÓN DE CONTACTO WHATSAPP -->
       <a id="btnRenovarWA" href="#" target="_blank" class="btn btn-wa" style="display: block; text-align: center; text-decoration: none;">
         💬 Notificar Pago por WhatsApp
       </a>
@@ -225,13 +353,15 @@
         <h3>➕ Registrar Venta / Movimiento</h3>
         
         <div class="form-row">
-          <div style="display: flex; gap: 8px; flex: 2; min-width: 250px;">
+          <div style="display: flex; gap: 6px; flex: 2; min-width: 250px;">
             <div style="position: relative; flex: 1;">
-              <input type="text" id="movDesc" placeholder="Buscar producto..." autocomplete="off" oninput="filtrarProductosSugeridos(this.value)">
+              <input type="text" id="movDesc" placeholder="Buscar producto o código..." autocomplete="off" oninput="filtrarProductosSugeridos(this.value)">
               <div id="sugerenciasBox" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: #2a2a2a; border: 1px solid #444; border-radius: 4px; max-height: 180px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.3);"></div>
             </div>
+
+            <button type="button" onclick="abrirEscaner('venta')" class="btn btn-primary" title="Escanear código de barras" style="padding: 8px 12px; background: #10b981; border: none; font-size: 1.05rem; flex-shrink: 0;">📷</button>
             
-            <input type="number" id="movQty" value="1" min="1" step="1" title="Cantidad" style="width: 65px; text-align: center; padding: 8px 4px;" oninput="actualizarMontoPorCantidad()">
+            <input type="number" id="movQty" value="1" min="1" step="1" title="Cantidad" style="width: 60px; text-align: center; padding: 8px 4px;" oninput="actualizarMontoPorCantidad()">
           </div>
 
           <input type="number" id="movAmount" placeholder="Monto ($)" min="0" step="any" style="flex: 1; min-width: 110px;">
@@ -298,6 +428,12 @@
           <input type="hidden" id="editProductId" value="">
           
           <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+            <!-- CAMPO DE CÓDIGO DE BARRAS CON ESCÁNER -->
+            <div style="display: flex; gap: 8px; width: 100%;">
+              <input type="text" id="prodBarcode" placeholder="Código de barras (opcional)" autocomplete="off" style="flex: 1; box-sizing: border-box;">
+              <button type="button" onclick="abrirEscaner('catalogo')" class="btn btn-primary" style="padding: 10px 14px; background: #10b981; border: none; font-weight: bold; white-space: nowrap;">📷 Escanear</button>
+            </div>
+
             <div style="width: 100%;">
               <input type="text" id="prodName" placeholder="Nombre del producto (ej: Gaseosa 2.25L)" required autocomplete="off" style="width: 100%; box-sizing: border-box;">
             </div>
@@ -325,7 +461,7 @@
       <section class="card">
         <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;">
           <h3 style="margin-bottom: 0;">📋 Inventario de Productos</h3>
-          <input type="text" id="searchInventory" placeholder="🔍 Filtrar productos..." oninput="filtrarInventario(this.value)" autocomplete="off" style="width: 100%; padding: 10px 12px; font-size: 0.9rem; box-sizing: border-box;">
+          <input type="text" id="searchInventory" placeholder="🔍 Filtrar por nombre o código..." oninput="filtrarInventario(this.value)" autocomplete="off" style="width: 100%; padding: 10px 12px; font-size: 0.9rem; box-sizing: border-box;">
         </div>
 
         <div class="table-responsive">
@@ -425,6 +561,33 @@
       <button id="btnCloseModal" class="btn btn-primary" style="margin-top: 15px;">Cerrar Ventana</button>
     </div>
   </div>
+
+  <!-- MODAL ESCÁNER PANTALLA COMPLETA -->
+  <div id="modalEscaner" class="scanner-overlay">
+    <div id="lectorCamara" class="scanner-video-container"></div>
+
+    <div class="scanner-top-bar">
+      <span id="tituloEscaner">Apuntá al código</span>
+      <button type="button" class="scanner-close-btn" onclick="cerrarEscaner()">✕</button>
+    </div>
+
+    <div class="scanner-center-guide">
+      <div class="scanner-box">
+        <div class="scanner-laser"></div>
+      </div>
+    </div>
+
+    <div class="scanner-bottom-bar">
+      <div id="estadoEscaner" class="scanner-status-text">Buscando código...</div>
+      <div class="scanner-controls">
+        <button type="button" class="scanner-pill-btn" onclick="girarCamaraEscaner()">🔄 Girar cámara</button>
+        <button type="button" id="btnLinterna" class="scanner-pill-btn" onclick="alternarLinternaEscaner()">🔦 Linterna</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIBRERÍA DE ESCÁNER DE CÓDIGOS DE BARRAS Y QR -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
   <!-- SDK DE FIREBASE (COMPATIBILIDAD V8) -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
