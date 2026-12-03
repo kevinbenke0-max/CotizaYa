@@ -12,6 +12,9 @@
       display: none;
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
       background: #000;
       z-index: 99999;
       flex-direction: column;
@@ -24,12 +27,24 @@
       width: 100%;
       height: 100%;
       z-index: 1;
+      overflow: hidden;
     }
-    .scanner-video-container video {
+    #lectorCamara,
+    #lectorCamara__scan_region {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #lectorCamara video {
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
     }
+    #qr-shaded-region,
     #lectorCamara__scan_region img,
     #lectorCamara__dashboard {
       display: none !important;
@@ -176,12 +191,18 @@
       <form id="authForm" onsubmit="handleAuth(event)">
         <div class="form-group-lock">
           <label style="font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 4px;">Nombre de Usuario / Negocio:</label>
-          <input type="text" id="authUsername" placeholder="ej: kioscomaria" required autocomplete="username" style="width: 100%; box-sizing: border-box;">
+          <input type="text" id="authUsername" placeholder="ej: kioscomaria" required autocomplete="username" oninput="limpiarUsuarioInput(this)" style="width: 100%; box-sizing: border-box;">
+          <small style="display: block; font-size: 0.75rem; color: #64748b; margin-top: 4px; text-align: left;">
+            Escribilo todo junto, sin espacios ni acentos (ej: <b>kioscomaria</b>).
+          </small>
         </div>
 
         <div class="form-group-lock" style="margin-top: 12px;">
           <label style="font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 4px;">Contraseña Maestra:</label>
-          <input type="password" id="authPassword" placeholder="••••••••" required autocomplete="current-password" style="width: 100%; box-sizing: border-box;">
+          <input type="password" id="authPassword" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="current-password" style="width: 100%; box-sizing: border-box;">
+          <small style="display: block; font-size: 0.75rem; color: #64748b; margin-top: 4px; text-align: left;">
+            Usá al menos 6 caracteres (letras o números).
+          </small>
         </div>
 
         <button type="submit" id="btnAuthSubmit" class="btn btn-primary" style="width: 100%; margin-top: 15px; padding: 12px; font-weight: bold;">Iniciar Sesión</button>
@@ -615,7 +636,9 @@
 
   <!-- MODAL ESCÁNER PANTALLA COMPLETA -->
   <div id="modalEscaner" class="scanner-overlay">
-    <div id="lectorCamara" class="scanner-video-container"></div>
+    <div class="scanner-video-container">
+      <div id="lectorCamara"></div>
+    </div>
 
     <div class="scanner-top-bar">
       <span id="tituloEscaner">Apuntá al código</span>
@@ -644,7 +667,16 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-  
+
+  <script>
+    function limpiarUsuarioInput(input) {
+      input.value = input.value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9._-]/g, "");
+    }
+  </script>
   <script src="script.js"></script>
 </body>
 </html>
